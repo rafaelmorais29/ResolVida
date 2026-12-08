@@ -1,0 +1,42 @@
+{
+  "name": "resolvida",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ResolVida — o Sistema Operacional da Vida Pessoal.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "predev": "npm run build -w @resolvida/shared",
+    "dev": "node scripts/dev-local.mjs",
+    "dev:external": "npm run build -w @resolvida/shared && dotenv -e .env -- concurrently -n shared,api,web -c magenta,cyan,green --kill-others-on-fail \"npm run dev -w @resolvida/shared\" \"npm run dev -w @resolvida/api\" \"npm run dev -w @resolvida/web\"",
+    "db:local": "node scripts/dev-local.mjs --setup-only",
+    "build": "npm run build -w @resolvida/shared && npm run build -w @resolvida/api && dotenv -e .env -- npm run build -w @resolvida/web",
+    "start": "dotenv -e .env -- concurrently -n api,web -c cyan,green --kill-others-on-fail \"npm run start:prod -w @resolvida/api\" \"npm run start -w @resolvida/web\"",
+    "test": "npm run test -w @resolvida/shared && npm run test -w @resolvida/api",
+    "test:e2e": "npm run test:e2e -w @resolvida/api",
+    "typecheck": "npm run typecheck -w @resolvida/shared && npm run typecheck -w @resolvida/api && npm run typecheck -w @resolvida/web",
+    "lint": "npm run lint -w @resolvida/api && npm run lint -w @resolvida/web",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml,yaml,css}\"",
+    "db:generate": "npm run prisma:generate -w @resolvida/api",
+    "db:migrate": "npm run prisma:migrate -w @resolvida/api",
+    "db:deploy": "npm run prisma:deploy -w @resolvida/api",
+    "db:seed": "npm run prisma:seed -w @resolvida/api",
+    "setup": "npm run db:generate && npm run db:migrate && npm run db:seed",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
+    "@electric-sql/pglite-pgvector": "^0.0.17",
+    "@electric-sql/pglite-socket": "^0.2.19",
+    "concurrently": "^9.1.2",
+    "dotenv-cli": "^7.4.4",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3"
+  }
+}

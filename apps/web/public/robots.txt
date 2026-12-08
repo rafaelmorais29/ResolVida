@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /hoje
+Disallow: /prioridades
+Disallow: /metas
+Disallow: /financas
+Disallow: /calendario
+Disallow: /rotina
+Disallow: /insights
+Disallow: /life-graph
+Disallow: /perfil
+Disallow: /onboarding
+Disallow: /login
+
+Sitemap: https://resolvida.app/sitemap.xml

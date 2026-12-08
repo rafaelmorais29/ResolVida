@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      JWT_SECRET: ci-only-secret-with-at-least-32-characters
+      AI_PROVIDER: mock
+      DATABASE_URL: postgresql://resolvida:resolvida@localhost:5432/resolvida?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build shared package
+        run: npm run build -w @resolvida/shared
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate -w @resolvida/api
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: API integration tests (PGlite + pgvector)
+        run: npm run test:e2e
+
+      - name: Build applications
+        run: npm run build -w @resolvida/api && npm run build -w @resolvida/web
