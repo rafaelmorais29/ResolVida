@@ -88,20 +88,17 @@ A suíte e2e usa PostgreSQL em WASM com pgvector e aplica os mesmos arquivos de 
 
 ### 3.5 CI
 
-`.github/workflows/ci.yml` roda em push/PR para `main`:
+O job principal em `.github/workflows/ci.yml` roda as seguintes etapas em pushes e pull requests para `main`.
 
 1. `npm ci`.
 2. Build do shared.
 3. `prisma generate`.
 4. `npm run typecheck`.
 5. `npm test`.
-6. Build de API e web.
+6. Testes de integração da API com PGlite e pgvector.
+7. Build de API e web.
 
-O pipeline usa `AI_PROVIDER=mock` e um `JWT_SECRET` de CI. Ele **não** sobe PostgreSQL nem Redis; por isso, testes que exigem banco ainda não rodam no CI.
-
-### 3.5 Estado real dos testes de API
-
-`apps/api` tem Jest configurado com `--passWithNoTests` e um scaffold de e2e em `apps/api/test/jest-e2e.json`, mas **não há suíte de API escrita**. Isso é uma lacuna consciente do MVP: a prioridade foi entregar o produto completo e o motor testado. Antes de produção, a suíte de API é obrigatória.
+Em pushes para `main`, um job separado compila as imagens, aplica as migrações e inicia a stack Docker Compose. O teste verifica a página inicial, a conexão com o banco, o cadastro e o acesso à central Resolver pelo proxy da web. A stack de teste usa credenciais temporárias geradas no runner.
 
 ---
 

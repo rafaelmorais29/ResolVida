@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   quality:
     name: Typecheck, tests and build
@@ -20,9 +23,11 @@ jobs:
       AI_PROVIDER: mock
       DATABASE_URL: postgresql://resolvida:resolvida@localhost:5432/resolvida?schema=public
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -47,3 +52,51 @@ jobs:
 
       - name: Build applications
         run: npm run build -w @resolvida/api && npm run build -w @resolvida/web
+
+  docker:
+    name: Docker Compose smoke test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_PUBLIC_URL: http://127.0.0.1:53000
+      WEB_PORT: 53000
+      API_PORT: 54000
+      POSTGRES_PORT: 55432
+      REDIS_PORT: 56379
+      BRIEFING_CRON_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare ephemeral session secret
+        run: |
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "JWT_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - name: Build and start the Compose stack
+        run: docker compose up --build --wait --wait-timeout 240 web
+
+      - name: Check web, database and authenticated API through the proxy
+        run: |
+          curl -fsS --max-time 20 "$APP_PUBLIC_URL/" -o /dev/null
+          curl -fsS --max-time 20 "$APP_PUBLIC_URL/v1/health" |
+            jq -e '.status == "ok" and .database == "up"'
+          cookies="$(mktemp)"
+          trap 'rm -f "$cookies"' EXIT
+          payload="$(jq -nc --arg password "$(openssl rand -hex 16)" '{name:"Teste CI",email:"smoke@example.test",password:$password}')"
+          curl -fsS --max-time 20 -c "$cookies" -H "Origin: $APP_PUBLIC_URL" \
+            -H 'Content-Type: application/json' -d "$payload" "$APP_PUBLIC_URL/v1/auth/register" |
+            jq -e '.ok == true'
+          curl -fsS --max-time 20 -b "$cookies" "$APP_PUBLIC_URL/v1/problems" |
+            jq -e '.items == []'
+
+      - name: Collect diagnostics if startup fails
+        if: failure()
+        run: docker compose logs --no-color --tail 80
+
+      - name: Stop the test stack
+        if: always() && env.JWT_SECRET != ''
+        run: docker compose down --volumes

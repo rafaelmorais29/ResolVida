@@ -122,9 +122,9 @@ docker compose down          # mantém volumes
 docker compose down -v       # apaga dados locais
 ```
 
-### Limitações do ambiente de desenvolvimento original
+### Validação da stack
 
-O ambiente onde o MVP foi construído **não tinha Docker disponível**. Os arquivos foram validados estaticamente, mas o `docker compose up` não foi executado. Antes do primeiro deploy, rode a stack em uma máquina com Docker e confirme:
+O GitHub Actions compila e inicia a stack Docker Compose em pushes para `main`. Na infraestrutura de destino, confirme aos testar a implantação:
 
 - Migração e cadastro.
 - Abertura da Central Resolver pelo menu e funcionamento do proxy `/v1`.
